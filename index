@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Делёжка — Сплиттер расходов</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Библиотека сканирования QR-кодов чеков -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Firebase SDK (compat для работы в одном файле) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #ffffff);
+      --sec-bg: var(--tg-theme-secondary-bg-color, #f4f4f5);
+      --text: var(--tg-theme-text-color, #18181b);
+      --hint: var(--tg-theme-hint-color, #71717a);
+      --btn: var(--tg-theme-button-color, #2563eb);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --border: rgba(128, 128, 128, 0.22);
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 48px;
+      line-height: 1.4;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--hint);
+      margin-bottom: 14px;
+    }
+
+    /* Переключатель режимов */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--sec-bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--btn);
+      color: var(--btn-text);
+      border-color: var(--btn);
+    }
+
+    .card {
+      background: var(--sec-bg);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--btn);
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--btn);
+      color: var(--btn-text);
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    button:active {
+      opacity: 0.75;
+    }
+
+    button.secondary {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    button.small {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .room-banner {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .room-code {
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--btn);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 14px;
+    }
+
+    .chip .remove {
+      color: var(--hint);
+      font-weight: bold;
+      cursor: pointer;
+      padding-left: 2px;
+    }
+
+    .split-toggle {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .split-person {
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--hint);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .split-person.active {
+      background: var(--btn);
+      color: var(--btn-text);
+      border-color: var(--btn);
+    }
+
+    .expense-item {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .expense-info {
+      font-size: 14px;
+    }
+
+    .expense-meta {
+      font-size: 12px;
+      color: var(--hint);
+      margin-top: 2px;
+    }
+
+    .expense-amount {
+      font-weight: 700;
+      font-size: 15px;
+      margin-right: 10px;
+    }
+
+    .result-row {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+    }
+
+    .arrow {
+      color: var(--hint);
+      margin: 0 6px;
+    }
+
+    .sum-badge {
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .total-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--hint);
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    .donate-card {
+      text-align: center;
+      border: 1px dashed var(--border);
+      background: transparent;
+    }
+
+    .donate-card p {
+      font-size: 13px;
+      color: var(--hint);
+      margin-bottom: 10px;
+    }
+
+    .donate-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      padding: 12px;
+      font-size: 15px;
+    }
+
+    .empty-text {
+      font-size: 13px;
+      color: var(--hint);
+      text-align: center;
+      padding: 8px 0;
+    }
+
+    /* Модалка сканера чеков */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: var(--bg);
+      color: var(--text);
+      width: 100%;
+      max-width: 400px;
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    #qr-reader {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🍻 Делёжка</h1>
+  <div class="subtitle">Считаем общие траты и чеки без лишних переводов</div>
+
+  <!-- Переключатель режимов -->
+  <div class="mode-switcher">
+    <div id="btnModeLocal" class="mode-btn active" onclick="switchMode('local')">📱 На одном телефоне</div>
+    <div id="btnModeRoom" class="mode-btn" onclick="switchMode('room')">👥 Общая комната</div>
+  </div>
+
+  <!-- Панель управления общей комнатой -->
+  <div id="roomPanel" class="card hidden">
+    <div id="noRoomState">
+      <div class="card-header"><span>Общая комната (онлайн)</span></div>
+      <p style="font-size: 13px; color: var(--hint); margin-bottom: 10px;">
+        Создай комнату и кинь ссылку в чат — каждый друг сможет сам вбивать свои траты с телефона.
+      </p>
+      <button style="width: 100%; margin-bottom: 10px;" onclick="createRoom()">✨ Создать новую комнату</button>
+      <div class="row" style="margin-bottom: 0;">
+        <input type="text" id="joinRoomInput" placeholder="Или введи код комнаты..." />
+        <button class="secondary" onclick="joinRoomByInput()">Войти</button>
+      </div>
+    </div>
+
+    <div id="activeRoomState" class="hidden">
+      <div class="card-header">
+        <span>Комната: <span id="roomCodeDisplay" class="room-code"></span></span>
+        <button class="secondary small" onclick="leaveRoom()">Выйти</button>
+      </div>
+      <div class="room-banner">
+        🟢 Синхронизация включена. Все участники видят изменения в реальном времени.
+      </div>
+      <button style="width: 100%;" onclick="shareRoomLink()">📤 Пригласить друзей в Telegram</button>
+    </div>
+  </div>
+
+  <!-- 1. Участники -->
+  <div class="card">
+    <div class="card-header">
+      <span>1. Кто в тусовке (<span id="peopleCount">0</span>)</span>
+      <button id="demoBtn" class="secondary small" onclick="loadDemo()">Пример</button>
+    </div>
+    <div class="row">
+      <input type="text" id="personInput" placeholder="Имя (например, Гриша)" onkeypress="if(event.key==='Enter') addPerson()" />
+      <button onclick="addPerson()">+</button>
+    </div>
+    <div class="chips" id="peopleList"></div>
+  </div>
+
+  <!-- 2. Добавление траты + Сканер чека -->
+  <div class="card">
+    <div class="card-header">
+      <span>2. Добавить трату</span>
+      <button class="secondary small" onclick="openScanner()">📷 QR с чека</button>
+    </div>
+    <div class="row">
+      <input type="text" id="expenseTitle" placeholder="На что? (Пиво, мясо...)" style="flex: 1.4;" />
+      <input type="number" id="expenseAmount" placeholder="Сумма ₽" inputmode="numeric" style="flex: 1;" />
+    </div>
+    <div class="row" style="align-items: center;">
+      <span style="font-size: 13px; color: var(--hint); white-space: nowrap;">Платил:</span>
+      <select id="payerSelect"></select>
+    </div>
+    <div style="font-size: 12px; color: var(--hint); margin-top: 4px;">
+      На кого делим (нажми, чтобы исключить):
+    </div>
+    <div class="split-toggle" id="splitBetweenList"></div>
+    <button style="width: 100%; margin-top: 12px;" onclick="addExpense()">Добавить трату</button>
+  </div>
+
+  <!-- 3. Список трат -->
+  <div class="card">
+    <div class="card-header">
+      <span>3. Список трат</span>
+      <button class="secondary small" onclick="clearAll()">Очистить всё</button>
+    </div>
+    <div id="expensesList"></div>
+    <div class="total-bar">
+      <span>Общий банк:</span>
+      <strong id="totalSpent" style="color: var(--text);">0 ₽</strong>
+    </div>
+  </div>
+
+  <!-- 4. Итоги -->
+  <div class="card">
+    <div class="card-header">
+      <span>4. Кто кому переводит</span>
+    </div>
+    <div id="resultsList"></div>
+    <button style="width: 100%; margin-top: 10px;" onclick="copySummary()">📋 Скопировать расчет для чата</button>
+  </div>
+
+  <!-- Блок доната -->
+  <div class="card donate-card">
+    <p>Сэкономили 20 минут споров с калькулятором?<br>Поддержите автора на развитие сервиса ☕</p>
+    <button class="donate-btn" onclick="openDonate()">Закинуть на кофе автору</button>
+  </div>
+
+  <!-- Модальное окно сканера QR чека -->
+  <div id="scannerModal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="font-weight: 700; font-size: 16px;">Наведи камеру на QR-код чека</div>
+      <div style="font-size: 12px; color: var(--hint); margin-top: 4px;">
+        Сумма и дата подставятся автоматически
+      </div>
+      <div id="qr-reader"></div>
+      <div style="margin-bottom: 10px;">
+        <label class="secondary small" style="display:inline-block; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer;">
+          🖼 Выбрать фото чека из галереи
+          <input type="file" id="qrFileInput" accept="image/*" style="display:none" onchange="scanFromFile(event)" />
+        </label>
+      </div>
+      <button class="secondary" style="width: 100%;" onclick="closeScanner()">Закрыть</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. НАСТРОЙКИ (ВСТАВЬ СВОЮ ССЫЛКУ НА ДОНАТЫ И USERNAME БОТА)
+    const DONATE_URL = "https://t.me/"; 
+    const BOT_USERNAME = ""; // Например: "DelezhkaBot" (без @), если знаешь. Если пусто — сработает прямая веб-ссылка.
+
+    // 2. КОНФИГ ТВОЕГО FIREBASE
+    const firebaseConfig = {
+      apiKey: "AIzaSyBu03V14eo4Bnls6O8Cm22lqRVHCtvKJjk",
+      authDomain: "delezhka-152f1.firebaseapp.com",
+      databaseURL: "https://delezhka-152f1-default-rtdb.firebaseio.com",
+      projectId: "delezhka-152f1",
+      storageBucket: "delezhka-152f1.firebasestorage.app",
+      messagingSenderId: "684418354669",
+      appId: "1:684418354669:web:bc7f0926c687fac1fe2be4",
+      measurementId: "G-CH2L4MKGL9"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    // Имя текущего пользователя из Telegram (если открыто в ТГ)
+    const tgUser = tg?.initDataUnsafe?.user;
+    const currentUserName = tgUser
+      ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ')
+      : '';
+
+    let mode = 'local'; // 'local' или 'room'
+    let currentRoomId = null;
+    let roomRef = null;
+    let html5QrCode = null;
+
+    let state = {
+      people: [],
+      expenses: [],
+      selectedForSplit: []
+    };
+
+    // Проверяем, не перешел ли друг по ссылке-приглашению в комнату
+    function checkStartParam() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const roomFromUrl = urlParams.get('room');
+      const startParam = tg?.initDataUnsafe?.start_param;
+
+      const targetRoom = roomFromUrl || (startParam && startParam.startsWith('room_') ? startParam.replace('room_', '') : null);
+      if (targetRoom) {
+        switchMode('room');
+        connectToRoom(targetRoom);
+      } else {
+        loadLocalState();
+        render();
+      }
+    }
+
+    function switchMode(newMode) {
+      mode = newMode;
+      document.getElementById('btnModeLocal').classList.toggle('active', mode === 'local');
+      document.getElementById('btnModeRoom').classList.toggle('active', mode === 'room');
+      document.getElementById('roomPanel').classList.toggle('hidden', mode === 'local');
+      document.getElementById('demoBtn').classList.toggle('hidden', mode === 'room');
+
+      if (mode === 'local') {
+        if (roomRef) {
+          roomRef.off();
+          roomRef = null;
+        }
+        currentRoomId = null;
+        loadLocalState();
+        render();
+      } else {
+        if (!currentRoomId) {
+          state = { people: [], expenses: [], selectedForSplit: [] };
+          document.getElementById('noRoomState').classList.remove('hidden');
+          document.getElementById('activeRoomState').classList.add('hidden');
+          render();
+        }
+      }
+    }
+
+    // --- ЛОГИКА ОБЩИХ КОМНАТ (FIREBASE) ---
+    function createRoom() {
+      const code = Math.random().toString(36).substring(2, 7).toUpperCase();
+      const initialPeople = currentUserName ? [currentUserName] : [];
+      db.ref('rooms/' + code).set({
+        people: initialPeople,
+        expenses: [],
+        createdAt: Date.now()
+      }).then(() => {
+        connectToRoom(code);
+      });
+    }
+
+    function joinRoomByInput() {
+      const code = document.getElementById('joinRoomInput').value.trim().toUpperCase();
+      if (!code) return;
+      connectToRoom(code);
+    }
+
+    function connectToRoom(code) {
+      if (roomRef) roomRef.off();
+      currentRoomId = code;
+      document.getElementById('roomCodeDisplay').textContent = code;
+      document.getElementById('noRoomState').classList.add('hidden');
+      document.getElementById('activeRoomState').classList.remove('hidden');
+
+      roomRef = db.ref('rooms/' + code);
+      roomRef.on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (!data) {
+          alert('Комната не найдена');
+          leaveRoom();
+          return;
+        }
+        state.people = data.people || [];
+        state.expenses = data.expenses || [];
+
+        // Если зашел новый человек из Telegram и его еще нет в списке — добавляем автоматически
+        if (currentUserName && !state.people.includes(currentUserName)) {
+          const updatedPeople = [...state.people, currentUserName];
+          roomRef.update({ people: updatedPeople });
+          return;
+        }
+
+        if (!state.selectedForSplit.length) {
+          state.selectedForSplit = [...state.people];
+        } else {
+          state.selectedForSplit = state.selectedForSplit.filter(p => state.people.includes(p));
+          if (!state.selectedForSplit.length) state.selectedForSplit = [...state.people];
+        }
+        render();
+      });
+    }
+
+    function leaveRoom() {
+      if (roomRef) roomRef.off();
+      roomRef = null;
+      currentRoomId = null;
+      state = { people: [], expenses: [], selectedForSplit: [] };
+      document.getElementById('noRoomState').classList.remove('hidden');
+      document.getElementById('activeRoomState').classList.add('hidden');
+      render();
+    }
+
+    function shareRoomLink() {
+      if (!currentRoomId) return;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = BOT_USERNAME
+        ? `https://t.me/${BOT_USERNAME}?startapp=room_${currentRoomId}`
+        : `${baseUrl}?room=${currentRoomId}`;
+
+      const text = `🍻 Залетай в общую комнату «Делёжка» (код: ${currentRoomId}), чтобы вписать свои траты и посчитать, кто кому должен!`;
+      const tgShare = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(text)}`;
+
+      if (tg?.openTelegramLink) {
+        tg.openTelegramLink(tgShare);
+      } else {
+        window.open(tgShare, '_blank');
+      }
+    }
+
+    // --- ЛОКАЛЬНОЕ СОХРАНЕНИЕ И СИНХРОНИЗАЦИЯ ---
+    function loadLocalState() {
+      try {
+        const saved = localStorage.getItem('delezhka_local_v1');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.people = parsed.people || [];
+          state.expenses = parsed.expenses || [];
+          state.selectedForSplit = [...state.people];
+        }
+      } catch (e) {}
+    }
+
+    function syncState() {
+      if (mode === 'room' && roomRef) {
+        roomRef.update({
+          people: state.people,
+          expenses: state.expenses
+        });
+      } else {
+        localStorage.setItem('delezhka_local_v1', JSON.stringify({
+          people: state.people,
+          expenses: state.expenses
+        }));
+        render();
+      }
+    }
+
+    // --- УПРАВЛЕНИЕ УЧАСТНИКАМИ И ТРАТАМИ ---
+    function addPerson() {
+      if (mode === 'room' && !currentRoomId) {
+        alert('Сначала создай комнату или войди по коду');
+        return;
+      }
+      const input = document.getElementById('personInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.people.includes(name)) {
+        alert('Такое имя уже есть');
+        return;
+      }
+      state.people.push(name);
+      state.selectedForSplit.push(name);
+      input.value = '';
+      syncState();
+    }
+
+    function removePerson(name) {
+      state.people = state.people.filter(p => p !== name);
+      state.selectedForSplit = state.selectedForSplit.filter(p => p !== name);
+      state.expenses = state.expenses
+        .filter(e => e.payer !== name)
+        .map(e => ({
+          ...e,
+          splitBetween: (e.splitBetween || []).filter(p => p !== name)
+        }))
+        .filter(e => e.splitBetween.length > 0);
+      syncState();
+    }
+
+    function toggleSplitPerson(name) {
+      if (state.selectedForSplit.includes(name)) {
+        if (state.selectedForSplit.length === 1) return;
+        state.selectedForSplit = state.selectedForSplit.filter(p => p !== name);
+      } else {
+        state.selectedForSplit.push(name);
+      }
+      renderSplitToggles();
+    }
+
+    function addExpense() {
+      if (state.people.length < 2) {
+        alert('Добавь хотя бы 2 участников');
+        return;
+      }
+      const titleInput = document.getElementById('expenseTitle');
+      const amountInput = document.getElementById('expenseAmount');
+      const payerSelect = document.getElementById('payerSelect');
+
+      const title = titleInput.value.trim() || 'Общая трата';
+      const amount = parseFloat(amountInput.value);
+      const payer = payerSelect.value;
+
+      if (!amount || amount <= 0) {
+        alert('Введи корректную сумму');
+        return;
+      }
+
+      state.expenses.push({
+        id: Date.now(),
+        title,
+        amount,
+        payer,
+        splitBetween: [...state.selectedForSplit]
+      });
+
+      titleInput.value = '';
+      amountInput.value = '';
+      state.selectedForSplit = [...state.people];
+      syncState();
+    }
+
+    function removeExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      syncState();
+    }
+
+    function clearAll() {
+      if (!confirm('Очистить всех участников и траты?')) return;
+      state.people = [];
+      state.expenses = [];
+      state.selectedForSplit = [];
+      syncState();
+    }
+
+    function loadDemo() {
+      state.people = ['Гриша', 'Иван', 'Настя', 'Сливин', 'Игрок 5', 'Игрок 6', 'Игрок 7', 'Игрок 8'];
+      state.selectedForSplit = [...state.people];
+      state.expenses = [
+        { id: 1, title: 'Пиво', amount: 3000, payer: 'Гриша', splitBetween: [...state.people] },
+        { id: 2, title: 'Мясо', amount: 2000, payer: 'Иван', splitBetween: [...state.people] },
+        { id: 3, title: 'Продукты', amount: 1300, payer: 'Настя', splitBetween: [...state.people] },
+        { id: 4, title: 'Угли', amount: 600, payer: 'Сливин', splitBetween: [...state.people] }
+      ];
+      syncState();
+    }
+
+    // --- СКАНЕР QR-КОДА ЧЕКА ---
+    function openScanner() {
+      document.getElementById('scannerModal').style.display = 'flex';
+      html5QrCode = new Html5Qrcode("qr-reader");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          handleQrReceipt(decodedText);
+          closeScanner();
+        },
+        () => {}
+      ).catch(() => {
+        // Если камера заблокирована в WebView, пользователь всё равно может выбрать фото из галереи
+      });
+    }
+
+    function scanFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const fileScanner = new Html5Qrcode("qr-reader");
+      fileScanner.scanFile(file, true)
+        .then(decodedText => {
+          handleQrReceipt(decodedText);
+          closeScanner();
+        })
+        .catch(() => {
+          alert('Не удалось найти QR-код на этом фото. Попробуй сфотографировать ближе и четче.');
+        });
+    }
+
+    function handleQrReceipt(qrText) {
+      // Формат QR российского чека: t=20261127T1605&s=3450.50&fn=...&i=...&fp=...&n=1
+      const params = new URLSearchParams(qrText);
+      const sum = params.get('s');
+      const rawDate = params.get('t');
+
+      if (sum) {
+        document.getElementById('expenseAmount').value = parseFloat(sum);
+        let title = 'Чек из магазина';
+        if (rawDate && rawDate.length >= 8) {
+          const day = rawDate.substring(6, 8);
+          const month = rawDate.substring(4, 6);
+          title = `Чек от ${day}.${month}`;
+        }
+        if (!document.getElementById('expenseTitle').value) {
+          document.getElementById('expenseTitle').value = title;
+        }
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      } else {
+        alert('QR-код считан, но это не кассовый чек РФ (не найдена сумма).');
+      }
+    }
+
+    function closeScanner() {
+      document.getElementById('scannerModal').style.display = 'none';
+      if (html5QrCode) {
+        html5QrCode.stop().catch(() => {});
+        html5QrCode = null;
+      }
+    }
+
+    // --- РАСЧЕТ МИНИМАЛЬНЫХ ПЕРЕВОДОВ ---
+    function calculateDebts() {
+      const balances = {};
+      state.people.forEach(p => balances[p] = 0);
+
+      state.expenses.forEach(exp => {
+        const targets = exp.splitBetween || [];
+        if (!targets.length || balances[exp.payer] === undefined) return;
+        balances[exp.payer] += exp.amount;
+        const share = exp.amount / targets.length;
+        targets.forEach(person => {
+          if (balances[person] !== undefined) {
+            balances[person] -= share;
+          }
+        });
+      });
+
+      const debtors = [];
+      const creditors = [];
+
+      Object.entries(balances).forEach(([name, bal]) => {
+        const rounded = Math.round(bal);
+        if (rounded < -1) debtors.push({ name, amount: -rounded });
+        if (rounded > 1) creditors.push({ name, amount: rounded });
+      });
+
+      debtors.sort((a, b) => b.amount - a.amount);
+      creditors.sort((a, b) => b.amount - a.amount);
+
+      const transactions = [];
+      let i = 0, j = 0;
+
+      while (i < debtors.length && j < creditors.length) {
+        const min = Math.min(debtors[i].amount, creditors[j].amount);
+        if (min > 0) {
+          transactions.push({
+            from: debtors[i].name,
+            to: creditors[j].name,
+            amount: min
+          });
+        }
+        debtors[i].amount -= min;
+        creditors[j].amount -= min;
+
+        if (debtors[i].amount === 0) i++;
+        if (creditors[j].amount === 0) j++;
+      }
+
+      return transactions;
+    }
+
+    function renderSplitToggles() {
+      const container = document.getElementById('splitBetweenList');
+      if (!state.people.length) {
+        container.innerHTML = '<span style="font-size:12px;color:var(--hint)">Сначала добавь участников</span>';
+        return;
+      }
+      container.innerHTML = state.people.map(p => {
+        const isActive = state.selectedForSplit.includes(p);
+        return `<div class="split-person ${isActive ? 'active' : ''}" onclick="toggleSplitPerson('${p}')">${p}</div>`;
+      }).join('');
+    }
+
+    function render() {
+      document.getElementById('peopleCount').textContent = state.people.length;
+      const peopleList = document.getElementById('peopleList');
+      peopleList.innerHTML = state.people.length
+        ? state.people.map(p => `<div class="chip">${p} <span class="remove" onclick="removePerson('${p}')">×</span></div>`).join('')
+        : '<div class="empty-text">Добавь имена или нажми «Пример»</div>';
+
+      const payerSelect = document.getElementById('payerSelect');
+      const currentPayer = payerSelect.value;
+      payerSelect.innerHTML = state.people.map(p => `<option value="${p}">${p}</option>`).join('');
+      if (state.people.includes(currentPayer)) {
+        payerSelect.value = currentPayer;
+      } else if (currentUserName && state.people.includes(currentUserName)) {
+        payerSelect.value = currentUserName;
+      }
+
+      renderSplitToggles();
+
+      const expensesList = document.getElementById('expensesList');
+      let total = 0;
+      if (!state.expenses.length) {
+        expensesList.innerHTML = '<div class="empty-text">Пока нет ни одной траты</div>';
+      } else {
+        expensesList.innerHTML = state.expenses.map(e => {
+          total += e.amount;
+          const targets = e.splitBetween || [];
+          const splitText = targets.length === state.people.length
+            ? 'на всех'
+            : `на ${targets.length} чел. (${targets.join(', ')})`;
+          return `
+            <div class="expense-item">
+              <div class="expense-info">
+                <strong>${e.title}</strong>
+                <div class="expense-meta">Платил: ${e.payer} • ${splitText}</div>
+              </div>
+              <div style="display:flex;align-items:center;">
+                <span class="expense-amount">${e.amount.toLocaleString('ru-RU')} ₽</span>
+                <span style="color:var(--hint);cursor:pointer;padding:4px;" onclick="removeExpense(${e.id})">✕</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('totalSpent').textContent = `${total.toLocaleString('ru-RU')} ₽`;
+
+      const resultsList = document.getElementById('resultsList');
+      const transactions = calculateDebts();
+      if (!transactions.length) {
+        resultsList.innerHTML = '<div class="empty-text">Никто никому ничего не должен</div>';
+      } else {
+        resultsList.innerHTML = transactions.map(t => `
+          <div class="result-row">
+            <div><strong>${t.from}</strong> <span class="arrow">→</span> <strong>${t.to}</strong></div>
+            <div class="sum-badge">${t.amount.toLocaleString('ru-RU')} ₽</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function copySummary() {
+      const transactions = calculateDebts();
+      if (!transactions.length) {
+        alert('Пока нечего копировать');
+        return;
+      }
+      const total = state.expenses.reduce((acc, e) => acc + e.amount, 0);
+      let text = `🍻 Расчет по тусовке (Всего: ${total.toLocaleString('ru-RU')} ₽):\n\n`;
+      transactions.forEach(t => {
+        text += `• ${t.from} → ${t.to}: ${t.amount.toLocaleString('ru-RU')} ₽\n`;
+      });
+      text += `\nПосчитано в «Делёжке»`;
+
+      navigator.clipboard.writeText(text).then(() => {
+        if (tg?.showAlert) {
+          tg.showAlert('Расчет скопирован! Вставь его в общий чат.');
+        } else {
+          alert('Расчет скопирован! Вставь его в общий чат.');
+        }
+      });
+    }
+
+    function openDonate() {
+      if (tg?.openLink) {
+        tg.openLink(DONATE_URL);
+      } else {
+        window.open(DONATE_URL, '_blank');
+      }
+    }
+
+    checkStartParam();
+  </script>
+</body>
+</html>
