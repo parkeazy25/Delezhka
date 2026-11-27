@@ -52,7 +52,6 @@
       margin-bottom: 14px;
     }
 
-    /* Переключатель режимов */
     .mode-switcher {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -97,7 +96,7 @@
     .row {
       display: flex;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     input, select {
@@ -107,7 +106,7 @@
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      font-size: 15px;
+      font-size: 14px;
       outline: none;
     }
 
@@ -164,6 +163,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+      margin-top: 8px;
     }
 
     .chip {
@@ -173,15 +173,22 @@
       background: var(--bg);
       border: 1px solid var(--border);
       padding: 6px 10px;
-      border-radius: 20px;
-      font-size: 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .chip-sub {
+      font-size: 11px;
+      color: var(--hint);
     }
 
     .chip .remove {
       color: var(--hint);
       font-weight: bold;
       cursor: pointer;
-      padding-left: 2px;
+      padding-left: 4px;
+      font-size: 15px;
     }
 
     .split-toggle {
@@ -245,14 +252,23 @@
       font-size: 15px;
     }
 
+    .result-details {
+      font-size: 12px;
+      color: var(--hint);
+      margin-top: 3px;
+    }
+
     .arrow {
       color: var(--hint);
-      margin: 0 6px;
+      margin: 0 5px;
     }
 
     .sum-badge {
       font-weight: 700;
       color: var(--success);
+      font-size: 16px;
+      margin-left: 8px;
+      white-space: nowrap;
     }
 
     .total-bar {
@@ -292,7 +308,7 @@
       padding: 8px 0;
     }
 
-    /* Модалка сканера чеков */
+    /* Модальные окна */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -311,7 +327,7 @@
       max-width: 400px;
       border-radius: 16px;
       padding: 16px;
-      text-align: center;
+      text-align: left;
     }
 
     #qr-reader {
@@ -363,17 +379,40 @@
     </div>
   </div>
 
-  <!-- 1. Участники -->
+  <!-- 1. Участники и реквизиты -->
   <div class="card">
     <div class="card-header">
       <span>1. Кто в тусовке (<span id="peopleCount">0</span>)</span>
       <button id="demoBtn" class="secondary small" onclick="loadDemo()">Пример</button>
     </div>
+
     <div class="row">
       <input type="text" id="personInput" placeholder="Имя (например, Гриша)" onkeypress="if(event.key==='Enter') addPerson()" />
-      <button onclick="addPerson()">+</button>
     </div>
+    <div class="row">
+      <input type="tel" id="phoneInput" placeholder="Телефон для СБП (необяз.)" style="flex: 1.2;" />
+      <select id="bankSelect" onchange="toggleCustomBank('bankSelect', 'customBankInput')" style="flex: 1;">
+        <option value="">Банк (необяз.)</option>
+        <option value="Т-Банк">Т-Банк</option>
+        <option value="Сбер">Сбер</option>
+        <option value="Альфа-Банк">Альфа-Банк</option>
+        <option value="ВТБ">ВТБ</option>
+        <option value="Озон Банк">Озон Банк</option>
+        <option value="Яндекс Банк">Яндекс Банк</option>
+        <option value="Райффайзен">Райффайзен</option>
+        <option value="Газпромбанк">Газпромбанк</option>
+        <option value="custom">Свой вариант...</option>
+      </select>
+    </div>
+    <div id="customBankRow" class="row hidden">
+      <input type="text" id="customBankInput" placeholder="Впиши название банка" />
+    </div>
+    <button style="width: 100%;" onclick="addPerson()">+ Добавить участника</button>
+
     <div class="chips" id="peopleList"></div>
+    <div id="editHint" style="font-size: 11px; color: var(--hint); margin-top: 8px; display: none;">
+      💡 Нажми на имя участника, чтобы добавить или изменить его телефон и банк
+    </div>
   </div>
 
   <!-- 2. Добавление траты + Сканер чека -->
@@ -425,9 +464,42 @@
     <button class="donate-btn" onclick="openDonate()">Закинуть на кофе автору</button>
   </div>
 
+  <!-- Модальное окно редактирования реквизитов участника -->
+  <div id="editPersonModal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="font-weight: 700; font-size: 16px; margin-bottom: 10px;">
+        Реквизиты: <span id="editPersonNameTitle"></span>
+      </div>
+      <div class="row">
+        <input type="tel" id="editPhoneInput" placeholder="Номер телефона (+7...)" />
+      </div>
+      <div class="row">
+        <select id="editBankSelect" onchange="toggleCustomBank('editBankSelect', 'editCustomBankInput', 'editCustomBankRow')">
+          <option value="">Банк не выбран</option>
+          <option value="Т-Банк">Т-Банк</option>
+          <option value="Сбер">Сбер</option>
+          <option value="Альфа-Банк">Альфа-Банк</option>
+          <option value="ВТБ">ВТБ</option>
+          <option value="Озон Банк">Озон Банк</option>
+          <option value="Яндекс Банк">Яндекс Банк</option>
+          <option value="Райффайзен">Райффайзен</option>
+          <option value="Газпромбанк">Газпромбанк</option>
+          <option value="custom">Свой вариант...</option>
+        </select>
+      </div>
+      <div id="editCustomBankRow" class="row hidden">
+        <input type="text" id="editCustomBankInput" placeholder="Впиши название банка" />
+      </div>
+      <div class="row" style="margin-top: 12px; margin-bottom: 0;">
+        <button class="secondary" style="flex: 1;" onclick="closeEditModal()">Отмена</button>
+        <button style="flex: 1;" onclick="savePersonDetails()">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Модальное окно сканера QR чека -->
   <div id="scannerModal" class="modal-overlay">
-    <div class="modal-box">
+    <div class="modal-box" style="text-align: center;">
       <div style="font-weight: 700; font-size: 16px;">Наведи камеру на QR-код чека</div>
       <div style="font-size: 12px; color: var(--hint); margin-top: 4px;">
         Сумма и дата подставятся автоматически
@@ -469,7 +541,6 @@
       tg.expand();
     }
 
-    // Имя текущего пользователя из Telegram
     const tgUser = tg?.initDataUnsafe?.user;
     const currentUserName = tgUser
       ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ')
@@ -479,14 +550,50 @@
     let currentRoomId = null;
     let roomRef = null;
     let html5QrCode = null;
+    let editingPersonName = null;
 
+    // people: массив объектов { name, phone, bank }
     let state = {
       people: [],
       expenses: [],
       selectedForSplit: []
     };
 
-    // Проверка перехода по ссылке-приглашению в комнату
+    // Нормализация старых данных (если в базе или localStorage были просто строки)
+    function normalizePeople(rawPeople) {
+      if (!Array.isArray(rawPeople)) return [];
+      return rawPeople.map(p => {
+        if (typeof p === 'string') return { name: p, phone: '', bank: '' };
+        return { name: p.name, phone: p.phone || '', bank: p.bank || '' };
+      });
+    }
+
+    function getPersonNames() {
+      return state.people.map(p => p.name);
+    }
+
+    function getPersonObj(name) {
+      return state.people.find(p => p.name === name) || { name, phone: '', bank: '' };
+    }
+
+    function formatPaymentDetails(personObj) {
+      const parts = [];
+      if (personObj.bank) parts.push(personObj.bank);
+      if (personObj.phone) parts.push(personObj.phone);
+      return parts.join(' • ');
+    }
+
+    function toggleCustomBank(selectId, inputId, rowId = 'customBankRow') {
+      const sel = document.getElementById(selectId);
+      const row = document.getElementById(rowId);
+      if (sel.value === 'custom') {
+        row.classList.remove('hidden');
+        document.getElementById(inputId).focus();
+      } else {
+        row.classList.add('hidden');
+      }
+    }
+
     function checkStartParam() {
       const urlParams = new URLSearchParams(window.location.search);
       const roomFromUrl = urlParams.get('room');
@@ -527,10 +634,10 @@
       }
     }
 
-    // --- ЛОГИКА ОБЩИХ КОМНАТ (FIREBASE) ---
+    // --- ОБЩИЕ КОМНАТЫ (FIREBASE) ---
     function createRoom() {
       const code = Math.random().toString(36).substring(2, 7).toUpperCase();
-      const initialPeople = currentUserName ? [currentUserName] : [];
+      const initialPeople = currentUserName ? [{ name: currentUserName, phone: '', bank: '' }] : [];
       db.ref('rooms/' + code).set({
         people: initialPeople,
         expenses: [],
@@ -561,20 +668,21 @@
           leaveRoom();
           return;
         }
-        state.people = data.people || [];
+        state.people = normalizePeople(data.people);
         state.expenses = data.expenses || [];
 
-        if (currentUserName && !state.people.includes(currentUserName)) {
-          const updatedPeople = [...state.people, currentUserName];
+        const names = getPersonNames();
+        if (currentUserName && !names.includes(currentUserName)) {
+          const updatedPeople = [...state.people, { name: currentUserName, phone: '', bank: '' }];
           roomRef.update({ people: updatedPeople });
           return;
         }
 
         if (!state.selectedForSplit.length) {
-          state.selectedForSplit = [...state.people];
+          state.selectedForSplit = [...names];
         } else {
-          state.selectedForSplit = state.selectedForSplit.filter(p => state.people.includes(p));
-          if (!state.selectedForSplit.length) state.selectedForSplit = [...state.people];
+          state.selectedForSplit = state.selectedForSplit.filter(p => names.includes(p));
+          if (!state.selectedForSplit.length) state.selectedForSplit = [...names];
         }
         render();
       });
@@ -603,15 +711,15 @@
       }
     }
 
-    // --- ЛОКАЛЬНОЕ СОХРАНЕНИЕ И СИНХРОНИЗАЦИЯ ---
+    // --- ЛОКАЛЬНОЕ СОХРАНЕНИЕ ---
     function loadLocalState() {
       try {
-        const saved = localStorage.getItem('delezhka_local_v1');
+        const saved = localStorage.getItem('delezhka_local_v2') || localStorage.getItem('delezhka_local_v1');
         if (saved) {
           const parsed = JSON.parse(saved);
-          state.people = parsed.people || [];
+          state.people = normalizePeople(parsed.people);
           state.expenses = parsed.expenses || [];
-          state.selectedForSplit = [...state.people];
+          state.selectedForSplit = getPersonNames();
         }
       } catch (e) {}
     }
@@ -623,7 +731,7 @@
           expenses: state.expenses
         });
       } else {
-        localStorage.setItem('delezhka_local_v1', JSON.stringify({
+        localStorage.setItem('delezhka_local_v2', JSON.stringify({
           people: state.people,
           expenses: state.expenses
         }));
@@ -631,27 +739,47 @@
       }
     }
 
-    // --- УПРАВЛЕНИЕ УЧАСТНИКАМИ И ТРАТАМИ ---
+    // --- УПРАВЛЕНИЕ УЧАСТНИКАМИ И РЕКВИЗИТАМИ ---
     function addPerson() {
       if (mode === 'room' && !currentRoomId) {
         alert('Сначала создай комнату или войди по коду');
         return;
       }
-      const input = document.getElementById('personInput');
-      const name = input.value.trim();
-      if (!name) return;
-      if (state.people.includes(name)) {
+      const nameInput = document.getElementById('personInput');
+      const phoneInput = document.getElementById('phoneInput');
+      const bankSelect = document.getElementById('bankSelect');
+      const customBankInput = document.getElementById('customBankInput');
+
+      const name = nameInput.value.trim();
+      if (!name) {
+        alert('Введи имя участника');
+        return;
+      }
+      if (getPersonNames().includes(name)) {
         alert('Такое имя уже есть');
         return;
       }
-      state.people.push(name);
+
+      const phone = phoneInput.value.trim();
+      const bank = bankSelect.value === 'custom'
+        ? customBankInput.value.trim()
+        : bankSelect.value;
+
+      state.people.push({ name, phone, bank });
       state.selectedForSplit.push(name);
-      input.value = '';
+
+      nameInput.value = '';
+      phoneInput.value = '';
+      bankSelect.value = '';
+      customBankInput.value = '';
+      document.getElementById('customBankRow').classList.add('hidden');
+
       syncState();
     }
 
-    function removePerson(name) {
-      state.people = state.people.filter(p => p !== name);
+    function removePerson(event, name) {
+      event.stopPropagation();
+      state.people = state.people.filter(p => p.name !== name);
       state.selectedForSplit = state.selectedForSplit.filter(p => p !== name);
       state.expenses = state.expenses
         .filter(e => e.payer !== name)
@@ -663,6 +791,54 @@
       syncState();
     }
 
+    function openEditModal(name) {
+      const person = getPersonObj(name);
+      editingPersonName = name;
+      document.getElementById('editPersonNameTitle').textContent = name;
+      document.getElementById('editPhoneInput').value = person.phone || '';
+
+      const select = document.getElementById('editBankSelect');
+      const customRow = document.getElementById('editCustomBankRow');
+      const customInput = document.getElementById('editCustomBankInput');
+
+      const standardBanks = Array.from(select.options).map(o => o.value).filter(v => v && v !== 'custom');
+      if (!person.bank) {
+        select.value = '';
+        customRow.classList.add('hidden');
+        customInput.value = '';
+      } else if (standardBanks.includes(person.bank)) {
+        select.value = person.bank;
+        customRow.classList.add('hidden');
+        customInput.value = '';
+      } else {
+        select.value = 'custom';
+        customRow.classList.remove('hidden');
+        customInput.value = person.bank;
+      }
+
+      document.getElementById('editPersonModal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+      document.getElementById('editPersonModal').style.display = 'none';
+      editingPersonName = null;
+    }
+
+    function savePersonDetails() {
+      if (!editingPersonName) return;
+      const phone = document.getElementById('editPhoneInput').value.trim();
+      const select = document.getElementById('editBankSelect');
+      const customInput = document.getElementById('editCustomBankInput');
+      const bank = select.value === 'custom' ? customInput.value.trim() : select.value;
+
+      state.people = state.people.map(p =>
+        p.name === editingPersonName ? { ...p, phone, bank } : p
+      );
+      closeEditModal();
+      syncState();
+    }
+
+    // --- УПРАВЛЕНИЕ ТРАТАМИ ---
     function toggleSplitPerson(name) {
       if (state.selectedForSplit.includes(name)) {
         if (state.selectedForSplit.length === 1) return;
@@ -701,7 +877,7 @@
 
       titleInput.value = '';
       amountInput.value = '';
-      state.selectedForSplit = [...state.people];
+      state.selectedForSplit = getPersonNames();
       syncState();
     }
 
@@ -719,13 +895,23 @@
     }
 
     function loadDemo() {
-      state.people = ['Гриша', 'Иван', 'Настя', 'Сливин', 'Игрок 5', 'Игрок 6', 'Игрок 7', 'Игрок 8'];
-      state.selectedForSplit = [...state.people];
+      state.people = [
+        { name: 'Гриша', phone: '+7 999 111-22-33', bank: 'Т-Банк' },
+        { name: 'Иван', phone: '+7 999 444-55-66', bank: 'Сбер' },
+        { name: 'Настя', phone: '+7 999 777-88-99', bank: 'Альфа-Банк' },
+        { name: 'Сливин', phone: '', bank: '' },
+        { name: 'Игрок 5', phone: '', bank: '' },
+        { name: 'Игрок 6', phone: '', bank: '' },
+        { name: 'Игрок 7', phone: '', bank: '' },
+        { name: 'Игрок 8', phone: '', bank: '' }
+      ];
+      const names = getPersonNames();
+      state.selectedForSplit = [...names];
       state.expenses = [
-        { id: 1, title: 'Пиво', amount: 3000, payer: 'Гриша', splitBetween: [...state.people] },
-        { id: 2, title: 'Мясо', amount: 2000, payer: 'Иван', splitBetween: [...state.people] },
-        { id: 3, title: 'Продукты', amount: 1300, payer: 'Настя', splitBetween: [...state.people] },
-        { id: 4, title: 'Угли', amount: 600, payer: 'Сливин', splitBetween: [...state.people] }
+        { id: 1, title: 'Пиво', amount: 3000, payer: 'Гриша', splitBetween: [...names] },
+        { id: 2, title: 'Мясо', amount: 2000, payer: 'Иван', splitBetween: [...names] },
+        { id: 3, title: 'Продукты', amount: 1300, payer: 'Настя', splitBetween: [...names] },
+        { id: 4, title: 'Угли', amount: 600, payer: 'Сливин', splitBetween: [...names] }
       ];
       syncState();
     }
@@ -792,7 +978,7 @@
     // --- РАСЧЕТ МИНИМАЛЬНЫХ ПЕРЕВОДОВ ---
     function calculateDebts() {
       const balances = {};
-      state.people.forEach(p => balances[p] = 0);
+      state.people.forEach(p => balances[p.name] = 0);
 
       state.expenses.forEach(exp => {
         const targets = exp.splitBetween || [];
@@ -847,24 +1033,42 @@
         return;
       }
       container.innerHTML = state.people.map(p => {
-        const isActive = state.selectedForSplit.includes(p);
-        return `<div class="split-person ${isActive ? 'active' : ''}" onclick="toggleSplitPerson('${p}')">${p}</div>`;
+        const isActive = state.selectedForSplit.includes(p.name);
+        return `<div class="split-person ${isActive ? 'active' : ''}" onclick="toggleSplitPerson('${p.name}')">${p.name}</div>`;
       }).join('');
     }
 
     function render() {
       document.getElementById('peopleCount').textContent = state.people.length;
       const peopleList = document.getElementById('peopleList');
-      peopleList.innerHTML = state.people.length
-        ? state.people.map(p => `<div class="chip">${p} <span class="remove" onclick="removePerson('${p}')">×</span></div>`).join('')
-        : '<div class="empty-text">Добавь имена или нажми «Пример»</div>';
+      const editHint = document.getElementById('editHint');
+
+      if (state.people.length) {
+        editHint.style.display = 'block';
+        peopleList.innerHTML = state.people.map(p => {
+          const details = formatPaymentDetails(p);
+          return `
+            <div class="chip" onclick="openEditModal('${p.name}')">
+              <div>
+                <strong>${p.name}</strong>
+                ${details ? `<div class="chip-sub">${details}</div>` : ''}
+              </div>
+              <span class="remove" onclick="removePerson(event, '${p.name}')">×</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        editHint.style.display = 'none';
+        peopleList.innerHTML = '<div class="empty-text" style="width:100%">Добавь имена или нажми «Пример»</div>';
+      }
 
       const payerSelect = document.getElementById('payerSelect');
       const currentPayer = payerSelect.value;
-      payerSelect.innerHTML = state.people.map(p => `<option value="${p}">${p}</option>`).join('');
-      if (state.people.includes(currentPayer)) {
+      const names = getPersonNames();
+      payerSelect.innerHTML = names.map(name => `<option value="${name}">${name}</option>`).join('');
+      if (names.includes(currentPayer)) {
         payerSelect.value = currentPayer;
-      } else if (currentUserName && state.people.includes(currentUserName)) {
+      } else if (currentUserName && names.includes(currentUserName)) {
         payerSelect.value = currentUserName;
       }
 
@@ -902,12 +1106,19 @@
       if (!transactions.length) {
         resultsList.innerHTML = '<div class="empty-text">Никто никому ничего не должен</div>';
       } else {
-        resultsList.innerHTML = transactions.map(t => `
-          <div class="result-row">
-            <div><strong>${t.from}</strong> <span class="arrow">→</span> <strong>${t.to}</strong></div>
-            <div class="sum-badge">${t.amount.toLocaleString('ru-RU')} ₽</div>
-          </div>
-        `).join('');
+        resultsList.innerHTML = transactions.map(t => {
+          const receiver = getPersonObj(t.to);
+          const details = formatPaymentDetails(receiver);
+          return `
+            <div class="result-row">
+              <div>
+                <div><strong>${t.from}</strong> <span class="arrow">→</span> <strong>${t.to}</strong></div>
+                ${details ? `<div class="result-details">💳 ${details}</div>` : ''}
+              </div>
+              <div class="sum-badge">${t.amount.toLocaleString('ru-RU')} ₽</div>
+            </div>
+          `;
+        }).join('');
       }
     }
 
@@ -920,7 +1131,10 @@
       const total = state.expenses.reduce((acc, e) => acc + e.amount, 0);
       let text = `🍻 Расчет по тусовке (Всего: ${total.toLocaleString('ru-RU')} ₽):\n\n`;
       transactions.forEach(t => {
-        text += `• ${t.from} → ${t.to}: ${t.amount.toLocaleString('ru-RU')} ₽\n`;
+        const receiver = getPersonObj(t.to);
+        const details = formatPaymentDetails(receiver);
+        const detailsStr = details ? ` (${details})` : '';
+        text += `• ${t.from} → ${t.to}: ${t.amount.toLocaleString('ru-RU')} ₽${detailsStr}\n`;
       });
       text += `\nПосчитано в @${BOT_USERNAME}`;
 
