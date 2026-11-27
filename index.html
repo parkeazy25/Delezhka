@@ -4,11 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Делёжка — Сплиттер расходов</title>
-  <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <!-- Библиотека сканирования QR-кодов чеков -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
@@ -22,7 +19,7 @@
       --btn-text: var(--tg-theme-button-text-color, #ffffff);
       --border: rgba(128, 128, 128, 0.22);
       --success: #16a34a;
-      --danger: #dc2626;
+      --warning: #d97706;
     }
 
     * {
@@ -138,9 +135,77 @@
     }
 
     button.small {
-      padding: 6px 10px;
+      padding: 5px 9px;
       font-size: 12px;
       border-radius: 8px;
+    }
+
+    /* Шаблоны компаний */
+    .templates-bar {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+
+    .templates-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--hint);
+    }
+
+    .templates-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .tpl-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--sec-bg);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tpl-chip .del {
+      color: var(--hint);
+      font-weight: bold;
+      padding-left: 2px;
+    }
+
+    .me-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+    }
+
+    .me-bar label {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .me-bar select {
+      border: none;
+      padding: 4px 6px;
+      font-weight: 600;
+      color: var(--btn);
+      background: transparent;
     }
 
     .room-banner {
@@ -178,6 +243,10 @@
       cursor: pointer;
     }
 
+    .chip.is-me {
+      border-color: var(--btn);
+    }
+
     .chip-sub {
       font-size: 11px;
       color: var(--hint);
@@ -189,6 +258,13 @@
       cursor: pointer;
       padding-left: 4px;
       font-size: 15px;
+    }
+
+    .split-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
     }
 
     .split-toggle {
@@ -241,21 +317,62 @@
       margin-right: 10px;
     }
 
+    /* Карточка перевода */
     .result-row {
       background: var(--bg);
-      border-radius: 10px;
+      border: 1px solid transparent;
+      border-radius: 12px;
       padding: 12px;
       margin-bottom: 8px;
+      transition: opacity 0.2s;
+    }
+
+    .result-row.highlight-mine {
+      border-color: var(--btn);
+    }
+
+    .result-row.is-completed {
+      opacity: 0.55;
+    }
+
+    .result-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      font-size: 15px;
+      align-items: flex-start;
+    }
+
+    .my-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .badge-pay {
+      background: rgba(220, 38, 38, 0.12);
+      color: #dc2626;
+    }
+
+    .badge-receive {
+      background: rgba(22, 163, 74, 0.12);
+      color: #16a34a;
     }
 
     .result-details {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 12px;
-      color: var(--hint);
-      margin-top: 3px;
+      color: var(--btn);
+      background: var(--sec-bg);
+      padding: 4px 8px;
+      border-radius: 6px;
+      margin-top: 5px;
+      cursor: pointer;
+      font-weight: 500;
     }
 
     .arrow {
@@ -269,6 +386,51 @@
       font-size: 16px;
       margin-left: 8px;
       white-space: nowrap;
+    }
+
+    .strike {
+      text-decoration: line-through;
+    }
+
+    /* Кнопки статусов перевода */
+    .check-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .check-btn {
+      flex: 1;
+      padding: 7px 8px;
+      font-size: 12px;
+      border-radius: 8px;
+      background: var(--sec-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .check-btn.remind-btn {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      color: var(--btn);
+    }
+
+    .check-btn.checked-sent {
+      background: rgba(217, 119, 6, 0.14);
+      border-color: var(--warning);
+      color: var(--warning);
+    }
+
+    .check-btn.checked-received {
+      background: rgba(22, 163, 74, 0.14);
+      border-color: var(--success);
+      color: var(--success);
     }
 
     .total-bar {
@@ -308,7 +470,6 @@
       padding: 8px 0;
     }
 
-    /* Модальные окна */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -373,7 +534,7 @@
         <button class="secondary small" onclick="leaveRoom()">Выйти</button>
       </div>
       <div class="room-banner">
-        🟢 Синхронизация включена. Все участники видят изменения в реальном времени.
+        🟢 Синхронизация включена. Все участники видят изменения и статусы переводов в реальном времени.
       </div>
       <button style="width: 100%;" onclick="shareRoomLink()">📤 Пригласить друзей в Telegram</button>
     </div>
@@ -386,11 +547,26 @@
       <button id="demoBtn" class="secondary small" onclick="loadDemo()">Пример</button>
     </div>
 
+    <!-- Шаблоны компаний -->
+    <div class="templates-bar">
+      <div class="templates-top">
+        <span>💾 Шаблоны компаний</span>
+        <button id="saveTemplateBtn" class="secondary small hidden" onclick="openSaveTemplateModal()">+ Сохранить состав</button>
+      </div>
+      <div id="templatesList" class="templates-list"></div>
+    </div>
+
+    <!-- Выбор "Кто я" -->
+    <div id="meBar" class="me-bar hidden">
+      <label for="meSelect">👤 Кто я:</label>
+      <select id="meSelect" onchange="setMe(this.value)"></select>
+    </div>
+
     <div class="row">
       <input type="text" id="personInput" placeholder="Имя (например, Гриша)" onkeypress="if(event.key==='Enter') addPerson()" />
     </div>
     <div class="row">
-      <input type="tel" id="phoneInput" placeholder="Телефон для СБП (необяз.)" style="flex: 1.2;" />
+      <input type="tel" id="phoneInput" placeholder="Телефон для СБП (+7...)" style="flex: 1.2;" />
       <select id="bankSelect" onchange="toggleCustomBank('bankSelect', 'customBankInput')" style="flex: 1;">
         <option value="">Банк (необяз.)</option>
         <option value="Т-Банк">Т-Банк</option>
@@ -429,8 +605,12 @@
       <span style="font-size: 13px; color: var(--hint); white-space: nowrap;">Платил:</span>
       <select id="payerSelect"></select>
     </div>
-    <div style="font-size: 12px; color: var(--hint); margin-top: 4px;">
-      На кого делим (нажми, чтобы исключить):
+    <div class="split-header">
+      <span style="font-size: 12px; color: var(--hint);">На кого делим:</span>
+      <div style="display: flex; gap: 4px;">
+        <button class="secondary small" onclick="selectAllSplit(true)">Все</button>
+        <button class="secondary small" onclick="selectAllSplit(false)">Снять</button>
+      </div>
     </div>
     <div class="split-toggle" id="splitBetweenList"></div>
     <button style="width: 100%; margin-top: 12px;" onclick="addExpense()">Добавить трату</button>
@@ -452,7 +632,7 @@
   <!-- 4. Итоги -->
   <div class="card">
     <div class="card-header">
-      <span>4. Кто кому переводит</span>
+      <span>4. Кто кому переводит <span id="settledCounter" style="font-weight: 500; font-size: 13px; color: var(--hint);"></span></span>
     </div>
     <div id="resultsList"></div>
     <button style="width: 100%; margin-top: 10px;" onclick="copySummary()">📋 Скопировать расчет для чата</button>
@@ -462,6 +642,23 @@
   <div class="card donate-card">
     <p>Сэкономили 20 минут споров с калькулятором?<br>Поддержите автора на развитие сервиса ☕</p>
     <button class="donate-btn" onclick="openDonate()">Закинуть на кофе автору</button>
+  </div>
+
+  <!-- Модальное окно сохранения шаблона -->
+  <div id="saveTemplateModal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="font-weight: 700; font-size: 16px; margin-bottom: 6px;">Сохранить состав компании</div>
+      <div style="font-size: 12px; color: var(--hint); margin-bottom: 10px;">
+        Имена, телефоны и банки сохранятся на телефоне — в следующий раз загрузишь их в 1 клик.
+      </div>
+      <div class="row">
+        <input type="text" id="templateNameInput" placeholder="Название (например: Баня, Дача...)" onkeypress="if(event.key==='Enter') saveTemplate()" />
+      </div>
+      <div class="row" style="margin-top: 10px; margin-bottom: 0;">
+        <button class="secondary" style="flex: 1;" onclick="closeSaveTemplateModal()">Отмена</button>
+        <button style="flex: 1;" onclick="saveTemplate()">Сохранить</button>
+      </div>
+    </div>
   </div>
 
   <!-- Модальное окно редактирования реквизитов участника -->
@@ -516,11 +713,9 @@
   </div>
 
   <script>
-    // 1. НАСТРОЙКИ БОТА И ДОНАТОВ
     const DONATE_URL = "https://www.donationalerts.com/r/parkeazy";
     const BOT_USERNAME = "delezhka_split_bot";
 
-    // 2. КОНФИГ FIREBASE
     const firebaseConfig = {
       apiKey: "AIzaSyBu03V14eo4Bnls6O8Cm22lqRVHCtvKJjk",
       authDomain: "delezhka-152f1.firebaseapp.com",
@@ -552,14 +747,144 @@
     let html5QrCode = null;
     let editingPersonName = null;
 
-    // people: массив объектов { name, phone, bank }
+    let myIdentity = localStorage.getItem('delezhka_me_v1') || currentUserName || '';
+
     let state = {
       people: [],
       expenses: [],
-      selectedForSplit: []
+      selectedForSplit: [],
+      transfers: {}
     };
 
-    // Нормализация старых данных (если в базе или localStorage были просто строки)
+    // --- ШАБЛОНЫ КОМПАНИЙ ---
+    function getTemplates() {
+      try {
+        return JSON.parse(localStorage.getItem('delezhka_templates_v1') || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveTemplatesList(list) {
+      localStorage.setItem('delezhka_templates_v1', JSON.stringify(list));
+      renderTemplates();
+    }
+
+    function openSaveTemplateModal() {
+      if (!state.people.length) return;
+      document.getElementById('templateNameInput').value = '';
+      document.getElementById('saveTemplateModal').style.display = 'flex';
+      setTimeout(() => document.getElementById('templateNameInput').focus(), 50);
+    }
+
+    function closeSaveTemplateModal() {
+      document.getElementById('saveTemplateModal').style.display = 'none';
+    }
+
+    function saveTemplate() {
+      const name = document.getElementById('templateNameInput').value.trim();
+      if (!name) {
+        alert('Введи название шаблона');
+        return;
+      }
+      const templates = getTemplates().filter(t => t.name !== name);
+      templates.push({
+        id: Date.now(),
+        name,
+        people: JSON.parse(JSON.stringify(state.people))
+      });
+      saveTemplatesList(templates);
+      closeSaveTemplateModal();
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    }
+
+    function applyTemplate(id) {
+      if (mode === 'room' && !currentRoomId) {
+        alert('Сначала создай комнату или войди по коду');
+        return;
+      }
+      const tpl = getTemplates().find(t => t.id === id);
+      if (!tpl) return;
+
+      // Объединяем текущих участников с шаблоном без дублей
+      const existingMap = new Map(state.people.map(p => [p.name, p]));
+      tpl.people.forEach(p => {
+        existingMap.set(p.name, { name: p.name, phone: p.phone || '', bank: p.bank || '' });
+      });
+
+      state.people = Array.from(existingMap.values());
+      state.selectedForSplit = getPersonNames();
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      syncState();
+    }
+
+    function deleteTemplate(event, id) {
+      event.stopPropagation();
+      const templates = getTemplates().filter(t => t.id !== id);
+      saveTemplatesList(templates);
+    }
+
+    function renderTemplates() {
+      const container = document.getElementById('templatesList');
+      const saveBtn = document.getElementById('saveTemplateBtn');
+      const templates = getTemplates();
+
+      saveBtn.classList.toggle('hidden', state.people.length === 0);
+
+      if (!templates.length) {
+        container.innerHTML = '<span style="font-size: 11px; color: var(--hint);">Добавь друзей и сохрани состав, чтобы не вводить заново</span>';
+        return;
+      }
+
+      container.innerHTML = templates.map(t => `
+        <div class="tpl-chip" onclick="applyTemplate(${t.id})">
+          <span>👥 ${t.name} (${t.people.length})</span>
+          <span class="del" onclick="deleteTemplate(event, ${t.id})">×</span>
+        </div>
+      `).join('');
+    }
+
+    // --- НАПОМИНАНИЕ ДОЛЖНИКУ В TELEGRAM ---
+    function remindDebtor(from, to, amount) {
+      const receiver = getPersonObj(to);
+      let msg = `Привет, ${from}! Напоминаю про расчет по тусовке «Делёжка» 🍻\n`;
+      msg += `Перевод для ${to}: ${amount.toLocaleString('ru-RU')} ₽\n`;
+      if (receiver.bank || receiver.phone) {
+        const bankLabel = receiver.bank ? `${receiver.bank}: ` : 'СБП: ';
+        msg += `Реквизиты: ${bankLabel}${receiver.phone}\n`;
+      }
+      if (mode === 'room' && currentRoomId) {
+        msg += `\nЗалетай отметить перевод в комнате: https://t.me/${BOT_USERNAME}?startapp=room_${currentRoomId}`;
+      }
+
+      const shareUrl = mode === 'room' && currentRoomId
+        ? `https://t.me/${BOT_USERNAME}?startapp=room_${currentRoomId}`
+        : `https://t.me/${BOT_USERNAME}`;
+
+      const tgShare = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(msg)}`;
+      if (tg?.openTelegramLink) {
+        tg.openTelegramLink(tgShare);
+      } else {
+        window.open(tgShare, '_blank');
+      }
+    }
+
+    // --- БАЗОВЫЕ ФУНКЦИИ ---
+    function setMe(name) {
+      myIdentity = name;
+      localStorage.setItem('delezhka_me_v1', name);
+      render();
+    }
+
+    function normalizePhone(raw) {
+      if (!raw) return '';
+      let cleaned = raw.trim();
+      if (/^8[\s\-\(\)]*9/.test(cleaned)) {
+        cleaned = '+7' + cleaned.replace(/^8/, '');
+      }
+      return cleaned;
+    }
+
     function normalizePeople(rawPeople) {
       if (!Array.isArray(rawPeople)) return [];
       return rawPeople.map(p => {
@@ -581,6 +906,19 @@
       if (personObj.bank) parts.push(personObj.bank);
       if (personObj.phone) parts.push(personObj.phone);
       return parts.join(' • ');
+    }
+
+    function copySinglePhone(phone, bank) {
+      if (!phone) return;
+      navigator.clipboard.writeText(phone).then(() => {
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        const msg = `Номер ${phone}${bank ? ' (' + bank + ')' : ''} скопирован!`;
+        if (tg?.showAlert) {
+          tg.showAlert(msg);
+        } else {
+          alert(msg);
+        }
+      });
     }
 
     function toggleCustomBank(selectId, inputId, rowId = 'customBankRow') {
@@ -626,7 +964,7 @@
         render();
       } else {
         if (!currentRoomId) {
-          state = { people: [], expenses: [], selectedForSplit: [] };
+          state = { people: [], expenses: [], selectedForSplit: [], transfers: {} };
           document.getElementById('noRoomState').classList.remove('hidden');
           document.getElementById('activeRoomState').classList.add('hidden');
           render();
@@ -634,13 +972,14 @@
       }
     }
 
-    // --- ОБЩИЕ КОМНАТЫ (FIREBASE) ---
     function createRoom() {
       const code = Math.random().toString(36).substring(2, 7).toUpperCase();
       const initialPeople = currentUserName ? [{ name: currentUserName, phone: '', bank: '' }] : [];
+      if (currentUserName) setMe(currentUserName);
       db.ref('rooms/' + code).set({
         people: initialPeople,
         expenses: [],
+        transfers: {},
         createdAt: Date.now()
       }).then(() => {
         connectToRoom(code);
@@ -670,12 +1009,18 @@
         }
         state.people = normalizePeople(data.people);
         state.expenses = data.expenses || [];
+        state.transfers = data.transfers || {};
 
         const names = getPersonNames();
         if (currentUserName && !names.includes(currentUserName)) {
           const updatedPeople = [...state.people, { name: currentUserName, phone: '', bank: '' }];
+          setMe(currentUserName);
           roomRef.update({ people: updatedPeople });
           return;
+        }
+
+        if (currentUserName && names.includes(currentUserName) && !myIdentity) {
+          myIdentity = currentUserName;
         }
 
         if (!state.selectedForSplit.length) {
@@ -692,7 +1037,7 @@
       if (roomRef) roomRef.off();
       roomRef = null;
       currentRoomId = null;
-      state = { people: [], expenses: [], selectedForSplit: [] };
+      state = { people: [], expenses: [], selectedForSplit: [], transfers: {} };
       document.getElementById('noRoomState').classList.remove('hidden');
       document.getElementById('activeRoomState').classList.add('hidden');
       render();
@@ -701,7 +1046,7 @@
     function shareRoomLink() {
       if (!currentRoomId) return;
       const shareUrl = `https://t.me/${BOT_USERNAME}?startapp=room_${currentRoomId}`;
-      const text = `🍻 Залетай в общую комнату «Делёжка» (код: ${currentRoomId}), чтобы вписать свои траты и посчитать, кто кому должен!`;
+      const text = `🍻 Залетай в общую комнату «Делёжка» (код: ${currentRoomId}), чтобы вписать свои траты и отметить переводы!`;
       const tgShare = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(text)}`;
 
       if (tg?.openTelegramLink) {
@@ -711,14 +1056,14 @@
       }
     }
 
-    // --- ЛОКАЛЬНОЕ СОХРАНЕНИЕ ---
     function loadLocalState() {
       try {
-        const saved = localStorage.getItem('delezhka_local_v2') || localStorage.getItem('delezhka_local_v1');
+        const saved = localStorage.getItem('delezhka_local_v3') || localStorage.getItem('delezhka_local_v2');
         if (saved) {
           const parsed = JSON.parse(saved);
           state.people = normalizePeople(parsed.people);
           state.expenses = parsed.expenses || [];
+          state.transfers = parsed.transfers || {};
           state.selectedForSplit = getPersonNames();
         }
       } catch (e) {}
@@ -728,18 +1073,35 @@
       if (mode === 'room' && roomRef) {
         roomRef.update({
           people: state.people,
-          expenses: state.expenses
+          expenses: state.expenses,
+          transfers: state.transfers
         });
       } else {
-        localStorage.setItem('delezhka_local_v2', JSON.stringify({
+        localStorage.setItem('delezhka_local_v3', JSON.stringify({
           people: state.people,
-          expenses: state.expenses
+          expenses: state.expenses,
+          transfers: state.transfers
         }));
         render();
       }
     }
 
-    // --- УПРАВЛЕНИЕ УЧАСТНИКАМИ И РЕКВИЗИТАМИ ---
+    function getTransferKey(from, to) {
+      return `${from}___${to}`.replace(/[.#$\[\]\/]/g, '_');
+    }
+
+    function toggleTransferStatus(from, to, field) {
+      const key = getTransferKey(from, to);
+      const current = state.transfers[key] || { sent: false, received: false };
+      const updated = {
+        ...current,
+        [field]: !current[field]
+      };
+      state.transfers[key] = updated;
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      syncState();
+    }
+
     function addPerson() {
       if (mode === 'room' && !currentRoomId) {
         alert('Сначала создай комнату или войди по коду');
@@ -760,13 +1122,17 @@
         return;
       }
 
-      const phone = phoneInput.value.trim();
+      const phone = normalizePhone(phoneInput.value);
       const bank = bankSelect.value === 'custom'
         ? customBankInput.value.trim()
         : bankSelect.value;
 
       state.people.push({ name, phone, bank });
       state.selectedForSplit.push(name);
+
+      if (state.people.length === 1 && !myIdentity) {
+        setMe(name);
+      }
 
       nameInput.value = '';
       phoneInput.value = '';
@@ -788,6 +1154,7 @@
           splitBetween: (e.splitBetween || []).filter(p => p !== name)
         }))
         .filter(e => e.splitBetween.length > 0);
+      if (myIdentity === name) setMe('');
       syncState();
     }
 
@@ -826,7 +1193,7 @@
 
     function savePersonDetails() {
       if (!editingPersonName) return;
-      const phone = document.getElementById('editPhoneInput').value.trim();
+      const phone = normalizePhone(document.getElementById('editPhoneInput').value);
       const select = document.getElementById('editBankSelect');
       const customInput = document.getElementById('editCustomBankInput');
       const bank = select.value === 'custom' ? customInput.value.trim() : select.value;
@@ -838,13 +1205,23 @@
       syncState();
     }
 
-    // --- УПРАВЛЕНИЕ ТРАТАМИ ---
     function toggleSplitPerson(name) {
       if (state.selectedForSplit.includes(name)) {
         if (state.selectedForSplit.length === 1) return;
         state.selectedForSplit = state.selectedForSplit.filter(p => p !== name);
       } else {
         state.selectedForSplit.push(name);
+      }
+      renderSplitToggles();
+    }
+
+    function selectAllSplit(selectAll) {
+      const names = getPersonNames();
+      if (!names.length) return;
+      if (selectAll) {
+        state.selectedForSplit = [...names];
+      } else {
+        state.selectedForSplit = [names[0]];
       }
       renderSplitToggles();
     }
@@ -891,6 +1268,7 @@
       state.people = [];
       state.expenses = [];
       state.selectedForSplit = [];
+      state.transfers = {};
       syncState();
     }
 
@@ -907,16 +1285,17 @@
       ];
       const names = getPersonNames();
       state.selectedForSplit = [...names];
+      state.transfers = {};
       state.expenses = [
         { id: 1, title: 'Пиво', amount: 3000, payer: 'Гриша', splitBetween: [...names] },
         { id: 2, title: 'Мясо', amount: 2000, payer: 'Иван', splitBetween: [...names] },
         { id: 3, title: 'Продукты', amount: 1300, payer: 'Настя', splitBetween: [...names] },
         { id: 4, title: 'Угли', amount: 600, payer: 'Сливин', splitBetween: [...names] }
       ];
+      if (!myIdentity) setMe('Игрок 5');
       syncState();
     }
 
-    // --- СКАНЕР QR-КОДА ЧЕКА ---
     function openScanner() {
       document.getElementById('scannerModal').style.display = 'flex';
       html5QrCode = new Html5Qrcode("qr-reader");
@@ -975,7 +1354,6 @@
       }
     }
 
-    // --- РАСЧЕТ МИНИМАЛЬНЫХ ПЕРЕВОДОВ ---
     function calculateDebts() {
       const balances = {};
       state.people.forEach(p => balances[p.name] = 0);
@@ -1039,18 +1417,30 @@
     }
 
     function render() {
+      renderTemplates();
+
       document.getElementById('peopleCount').textContent = state.people.length;
       const peopleList = document.getElementById('peopleList');
       const editHint = document.getElementById('editHint');
+      const meBar = document.getElementById('meBar');
+      const meSelect = document.getElementById('meSelect');
+      const names = getPersonNames();
 
       if (state.people.length) {
         editHint.style.display = 'block';
+        meBar.classList.remove('hidden');
+
+        meSelect.innerHTML = `<option value="">— Не выбрано —</option>` +
+          names.map(name => `<option value="${name}">${name}</option>`).join('');
+        meSelect.value = names.includes(myIdentity) ? myIdentity : '';
+
         peopleList.innerHTML = state.people.map(p => {
           const details = formatPaymentDetails(p);
+          const isMe = p.name === myIdentity;
           return `
-            <div class="chip" onclick="openEditModal('${p.name}')">
+            <div class="chip ${isMe ? 'is-me' : ''}" onclick="openEditModal('${p.name}')">
               <div>
-                <strong>${p.name}</strong>
+                <strong>${p.name} ${isMe ? '(Я)' : ''}</strong>
                 ${details ? `<div class="chip-sub">${details}</div>` : ''}
               </div>
               <span class="remove" onclick="removePerson(event, '${p.name}')">×</span>
@@ -1059,17 +1449,17 @@
         }).join('');
       } else {
         editHint.style.display = 'none';
-        peopleList.innerHTML = '<div class="empty-text" style="width:100%">Добавь имена или нажми «Пример»</div>';
+        meBar.classList.add('hidden');
+        peopleList.innerHTML = '<div class="empty-text" style="width:100%">Добавь имена, выбери шаблон или нажми «Пример»</div>';
       }
 
       const payerSelect = document.getElementById('payerSelect');
       const currentPayer = payerSelect.value;
-      const names = getPersonNames();
       payerSelect.innerHTML = names.map(name => `<option value="${name}">${name}</option>`).join('');
       if (names.includes(currentPayer)) {
         payerSelect.value = currentPayer;
-      } else if (currentUserName && names.includes(currentUserName)) {
-        payerSelect.value = currentUserName;
+      } else if (myIdentity && names.includes(myIdentity)) {
+        payerSelect.value = myIdentity;
       }
 
       renderSplitToggles();
@@ -1101,24 +1491,87 @@
       }
       document.getElementById('totalSpent').textContent = `${total.toLocaleString('ru-RU')} ₽`;
 
+      // Расчеты и статусы переводов
       const resultsList = document.getElementById('resultsList');
+      const settledCounter = document.getElementById('settledCounter');
       const transactions = calculateDebts();
+
       if (!transactions.length) {
+        settledCounter.textContent = '';
         resultsList.innerHTML = '<div class="empty-text">Никто никому ничего не должен</div>';
       } else {
-        resultsList.innerHTML = transactions.map(t => {
+        const sortedTransactions = [...transactions].sort((a, b) => {
+          const aMine = (a.from === myIdentity || a.to === myIdentity) ? 1 : 0;
+          const bMine = (b.from === myIdentity || b.to === myIdentity) ? 1 : 0;
+          return bMine - aMine;
+        });
+
+        let completedCount = 0;
+
+        resultsList.innerHTML = sortedTransactions.map(t => {
           const receiver = getPersonObj(t.to);
           const details = formatPaymentDetails(receiver);
-          return `
-            <div class="result-row">
-              <div>
-                <div><strong>${t.from}</strong> <span class="arrow">→</span> <strong>${t.to}</strong></div>
-                ${details ? `<div class="result-details">💳 ${details}</div>` : ''}
+          const key = getTransferKey(t.from, t.to);
+          const status = state.transfers[key] || { sent: false, received: false };
+
+          const isFullyClosed = mode === 'local' ? status.sent : status.received;
+          if (isFullyClosed) completedCount++;
+
+          const isMyDebt = myIdentity && t.from === myIdentity;
+          const isMyIncome = myIdentity && t.to === myIdentity;
+          const highlightClass = (isMyDebt || isMyIncome) && !isFullyClosed ? 'highlight-mine' : '';
+
+          let badgeHtml = '';
+          if (isMyDebt) badgeHtml = `<div class="my-badge badge-pay">Твой перевод</div>`;
+          if (isMyIncome) badgeHtml = `<div class="my-badge badge-receive">Тебе должны</div>`;
+
+          const clickAction = receiver.phone
+            ? `onclick="copySinglePhone('${receiver.phone}', '${receiver.bank || ''}')"`
+            : '';
+
+          const remindButtonHtml = !isFullyClosed
+            ? `<button class="check-btn remind-btn" title="Напомнить в Telegram" onclick="remindDebtor('${t.from}', '${t.to}', ${t.amount})">🔔</button>`
+            : '';
+
+          const buttonsHtml = mode === 'room'
+            ? `
+              <div class="check-actions">
+                <button class="check-btn ${status.sent ? 'checked-sent' : ''}" onclick="toggleTransferStatus('${t.from}', '${t.to}', 'sent')">
+                  ${status.sent ? '✅ Перевел' : '⬜ Перевел'}
+                </button>
+                <button class="check-btn ${status.received ? 'checked-received' : ''}" onclick="toggleTransferStatus('${t.from}', '${t.to}', 'received')">
+                  ${status.received ? '💰 Получил' : '⬜ Получил'}
+                </button>
+                ${remindButtonHtml}
               </div>
-              <div class="sum-badge">${t.amount.toLocaleString('ru-RU')} ₽</div>
+            `
+            : `
+              <div class="check-actions">
+                <button class="check-btn ${status.sent ? 'checked-received' : ''}" onclick="toggleTransferStatus('${t.from}', '${t.to}', 'sent')">
+                  ${status.sent ? '✅ Переведено' : '⬜ Отметить перевод'}
+                </button>
+                ${remindButtonHtml}
+              </div>
+            `;
+
+          return `
+            <div class="result-row ${highlightClass} ${isFullyClosed ? 'is-completed' : ''}">
+              <div class="result-top">
+                <div>
+                  ${badgeHtml}
+                  <div class="${isFullyClosed ? 'strike' : ''}">
+                    <strong>${t.from}</strong> <span class="arrow">→</span> <strong>${t.to}</strong>
+                  </div>
+                  ${details ? `<div class="result-details" ${clickAction}>💳 ${details} ${receiver.phone ? '📋' : ''}</div>` : ''}
+                </div>
+                <div class="sum-badge ${isFullyClosed ? 'strike' : ''}">${t.amount.toLocaleString('ru-RU')} ₽</div>
+              </div>
+              ${buttonsHtml}
             </div>
           `;
         }).join('');
+
+        settledCounter.textContent = `(${completedCount} из ${transactions.length} закрыто)`;
       }
     }
 
@@ -1132,9 +1585,16 @@
       let text = `🍻 Расчет по тусовке (Всего: ${total.toLocaleString('ru-RU')} ₽):\n\n`;
       transactions.forEach(t => {
         const receiver = getPersonObj(t.to);
-        const details = formatPaymentDetails(receiver);
-        const detailsStr = details ? ` (${details})` : '';
-        text += `• ${t.from} → ${t.to}: ${t.amount.toLocaleString('ru-RU')} ₽${detailsStr}\n`;
+        const key = getTransferKey(t.from, t.to);
+        const status = state.transfers[key] || { sent: false, received: false };
+        const isClosed = mode === 'local' ? status.sent : status.received;
+        const statusMark = isClosed ? '✅ ' : (status.sent ? '⏳ ' : '• ');
+
+        text += `${statusMark}${t.from} → ${t.to}: ${t.amount.toLocaleString('ru-RU')} ₽\n`;
+        if (receiver.bank || receiver.phone) {
+          const bankLabel = receiver.bank ? `${receiver.bank}: ` : 'СБП: ';
+          text += `   ${bankLabel}${receiver.phone}\n`;
+        }
       });
       text += `\nПосчитано в @${BOT_USERNAME}`;
 
